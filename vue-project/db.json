@@ -1,0 +1,31 @@
+{
+  "transactions": [
+    {
+      "id": "1",
+      "type": "expense",
+      "description": "Lunch",
+      "amount": 3.5,
+      "category": "Food",
+      "date": "2026-11-09",
+      "notes": "Lunch at university"
+    },
+    {
+      "id": "2",
+      "type": "expense",
+      "description": "Bus fare",
+      "amount": 1,
+      "category": "Transport",
+      "date": "2026-11-08",
+      "notes": ""
+    },
+    {
+      "id": "3",
+      "type": "income",
+      "description": "Teaching Income",
+      "amount": 35,
+      "category": "Salary",
+      "date": "2026-11-07",
+      "notes": "Monthly income"
+    }
+  ]
+}
