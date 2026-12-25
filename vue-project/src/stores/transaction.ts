@@ -4,12 +4,15 @@ import { ref } from 'vue'
 import type { Transaction, CreateTransaction } from '@/types/transaction'
 import { transactionService } from '@/services/transactionService'
 
+type TransactionSubmission = CreateTransaction & {
+  categoryId: number
+}
+
 export const useTransactionStore = defineStore('transactions', () => {
   const transactions = ref<Transaction[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  // Get all transactions
   async function fetchTransactions() {
     loading.value = true
     error.value = null
@@ -24,8 +27,7 @@ export const useTransactionStore = defineStore('transactions', () => {
     }
   }
 
-  // Add a new transaction
-  async function addTransaction(transaction: CreateTransaction) {
+  async function addTransaction(transaction: TransactionSubmission) {
     error.value = null
 
     try {
@@ -38,10 +40,9 @@ export const useTransactionStore = defineStore('transactions', () => {
     }
   }
 
-
   async function updateTransaction(
     id: string,
-    transaction: CreateTransaction,
+    transaction: TransactionSubmission,
   ) {
     error.value = null
 
@@ -51,9 +52,7 @@ export const useTransactionStore = defineStore('transactions', () => {
         transaction,
       )
 
-      const index = transactions.value.findIndex(
-        (item) => item.id === id,
-      )
+      const index = transactions.value.findIndex(item => item.id === id)
 
       if (index !== -1) {
         transactions.value[index] = updatedTransaction
@@ -65,14 +64,14 @@ export const useTransactionStore = defineStore('transactions', () => {
     }
   }
 
-  // Delete a transaction
   async function removeTransaction(id: string) {
     error.value = null
 
     try {
       await transactionService.delete(id)
+
       transactions.value = transactions.value.filter(
-        (transaction) => transaction.id !== id,
+        transaction => transaction.id !== id,
       )
     } catch (err) {
       error.value =
@@ -82,12 +81,12 @@ export const useTransactionStore = defineStore('transactions', () => {
   }
 
   return {
-  transactions,
-  loading,
-  error,
-  fetchTransactions,
-  addTransaction,
-  updateTransaction,
-  removeTransaction,
+    transactions,
+    loading,
+    error,
+    fetchTransactions,
+    addTransaction,
+    updateTransaction,
+    removeTransaction,
   }
 })

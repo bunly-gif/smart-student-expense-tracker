@@ -6,6 +6,10 @@ import TransactionForm from '@/components/transactions/TransactionForm.vue'
 import { useTransactionStore } from '@/stores/transaction'
 import type { Transaction, CreateTransaction } from '@/types/transaction'
 
+type TransactionSubmission = CreateTransaction & {
+  categoryId: number
+}
+
 const store = useTransactionStore()
 
 const showForm = ref(false)
@@ -92,18 +96,23 @@ function formatMonth(month: string) {
   })
 }
 
-async function handleTransactionSubmit(transaction: CreateTransaction) {
+async function handleTransactionSubmit(
+  transaction: TransactionSubmission,
+) {
   try {
     if (editingTransaction.value) {
-      await store.updateTransaction(editingTransaction.value.id, transaction)
+      await store.updateTransaction(
+        editingTransaction.value.id,
+        transaction,
+      )
       editingTransaction.value = null
     } else {
       await store.addTransaction(transaction)
     }
 
     showForm.value = false
-  } catch {
-    // The store already records the error.
+  } catch (error) {
+    console.error('Failed to save transaction:', error)
   }
 }
 

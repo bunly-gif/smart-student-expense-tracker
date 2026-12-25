@@ -1,21 +1,33 @@
 
+
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { reactive, ref, computed, onMounted, watch } from 'vue'
 import type { CreateTransaction } from '@/types/transaction'
+import { categoryService } from '@/services/categoryService'
+import type { Category } from '@/services/categoryService'
+
+type TransactionFormSubmission = CreateTransaction & {
+  categoryId: number
+}
 
 const props = defineProps<{
   initialTransaction?: CreateTransaction
 }>()
 
 const emit = defineEmits<{
-  submit: [transaction: CreateTransaction]
+  submit: [transaction: TransactionFormSubmission]
 }>()
+
+const categories = ref<Category[]>([])
+const loadingCategories = ref(false)
+const categoryError = ref('')
 
 const form = reactive({
   type: props.initialTransaction?.type ?? 'expense',
   description: props.initialTransaction?.description ?? '',
-  amount: props.initialTransaction?.amount.toString() ?? '',
+  amount: props.initialTransaction?.amount?.toString() ?? '',
   category: props.initialTransaction?.category ?? '',
+  categoryId: '',
   date: props.initialTransaction?.date ?? '',
   notes: props.initialTransaction?.notes ?? '',
 })
@@ -25,6 +37,50 @@ const errors = reactive({
   amount: '',
   category: '',
   date: '',
+})
+
+const filteredCategories = computed(() => {
+  const backendType = form.type === 'income' ? 'INCOME' : 'EXPENSE'
+
+  return categories.value.filter(category => category.type === backendType)
+})
+
+async function loadCategories() {
+  loadingCategories.value = true
+  categoryError.value = ''
+
+  try {
+    categories.value = await categoryService.getAll()
+
+    if (props.initialTransaction?.category) {
+      const existing = categories.value.find(
+        category => category.name === props.initialTransaction?.category
+          && category.type === (form.type === 'income' ? 'INCOME' : 'EXPENSE'),
+      )
+
+      if (existing) {
+        form.categoryId = String(existing.id)
+      }
+    }
+  } catch (error) {
+    categoryError.value = 'Unable to load categories. Please try again.'
+    console.error('Failed to load categories:', error)
+  } finally {
+    loadingCategories.value = false
+  }
+}
+
+onMounted(loadCategories)
+
+watch(() => form.type, () => {
+  form.category = ''
+  form.categoryId = ''
+  errors.category = ''
+})
+
+watch(() => form.categoryId, (id) => {
+  const selected = categories.value.find(category => category.id === Number(id))
+  form.category = selected?.name ?? ''
 })
 
 function validateForm(): boolean {
@@ -45,7 +101,7 @@ function validateForm(): boolean {
     errors.amount = 'Amount must be greater than zero.'
   }
 
-  if (!form.category) {
+  if (!form.categoryId) {
     errors.category = 'Please select a category.'
   }
 
@@ -57,20 +113,17 @@ function validateForm(): boolean {
 }
 
 function handleSubmit() {
-
-  if (!validateForm()) {
-    return
-  }
+  if (!validateForm()) return
 
   emit('submit', {
     type: form.type,
     description: form.description.trim(),
     amount: Number(form.amount),
     category: form.category,
+    categoryId: Number(form.categoryId),
     date: form.date,
     notes: form.notes.trim(),
   })
-
 }
 </script>
 
@@ -115,15 +168,25 @@ function handleSubmit() {
 
       <div class="form-field">
         <label for="category">Category</label>
-        <select id="category" v-model="form.category">
-          <option value="">Select category</option>
-          <option value="Food">Food</option>
-          <option value="Transport">Transport</option>
-          <option value="Education">Education</option>
-          <option value="Shopping">Shopping</option>
-          <option value="Salary">Salary</option>
-          <option value="Other">Other</option>
+        <select
+          id="category"
+          v-model="form.categoryId"
+          :disabled="loadingCategories || !!categoryError"
+        >
+          <option value="">
+            {{ loadingCategories ? 'Loading categories...' : 'Select category' }}
+          </option>
+
+          <option
+            v-for="category in filteredCategories"
+            :key="category.id"
+            :value="String(category.id)"
+          >
+            {{ category.name }}
+          </option>
         </select>
+
+        <p v-if="categoryError" class="error">{{ categoryError }}</p>
         <p v-if="errors.category" class="error">
           {{ errors.category }}
         </p>
@@ -153,12 +216,9 @@ function handleSubmit() {
         {{ props.initialTransaction ? 'Update Transaction' : 'Save Transaction' }}
       </button>
     </div>
-
-    <p v-if="submitted" class="success-message">
-      Transaction form submitted successfully!
-    </p>
   </form>
 </template>
+
 
 <style scoped>
 .transaction-form {

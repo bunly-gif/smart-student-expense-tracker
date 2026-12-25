@@ -82,9 +82,9 @@ export class TransactionsService {
     }
   }
 
-  async create(dto: CreateTransactionDto) {
+  async create(dto: CreateTransactionDto, userId: number) {
     const user = await this.prisma.user.findUnique({
-      where: { id: dto.userId },
+      where: { id: userId },
     });
 
     if (!user) {
@@ -92,7 +92,7 @@ export class TransactionsService {
     }
 
     await this.validateAllocations(
-      dto.userId,
+      userId,
       dto.type,
       dto.amount,
       dto.allocations,
@@ -101,11 +101,12 @@ export class TransactionsService {
     return this.prisma.transaction.create({
       data: {
         description: dto.description,
+        notes: dto.notes,
         amount: dto.amount,
         type: dto.type,
         date: new Date(dto.date),
         source: dto.source ?? 'MANUAL',
-        userId: dto.userId,
+        userId,
         allocations: {
           create: dto.allocations.map((item) => ({
             amount: item.amount,
@@ -148,6 +149,7 @@ export class TransactionsService {
         where: { id },
         data: {
           description: dto.description,
+          notes: dto.notes,
           amount: dto.amount,
           type: dto.type,
           date: dto.date ? new Date(dto.date) : undefined,

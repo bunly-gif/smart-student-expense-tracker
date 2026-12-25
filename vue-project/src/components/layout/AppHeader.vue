@@ -1,6 +1,15 @@
 
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+function handleLogout() {
+  auth.logout()
+  router.push('/login')
+}
 </script>
 
 <template>
@@ -10,7 +19,7 @@ import { RouterLink } from 'vue-router'
         <span class="brand-icon">↗</span>
         Expense Tracker
       </RouterLink>
-
+      
       <nav class="navigation">
         <RouterLink to="/" exact-active-class="active">
           Dashboard
@@ -24,6 +33,10 @@ import { RouterLink } from 'vue-router'
         <RouterLink to="/goals" active-class="active">
           Goals
         </RouterLink>
+
+        <button class="logout-button" @click="handleLogout">
+          Log out
+        </button>
       </nav>
     </div>
   </header>
@@ -90,5 +103,20 @@ import { RouterLink } from 'vue-router'
     flex-wrap: wrap;
     gap: 16px;
   }
+}
+
+.logout-button {
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  padding: 7px 15px;
+  background: white;
+  color: #555;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: #eee;
 }
 </style>
